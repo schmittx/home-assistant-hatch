@@ -6,20 +6,16 @@ import logging
 from typing import Any
 
 from homeassistant.components.light import (
-    ATTR_BRIGHTNESS_PCT,
-    ATTR_COLOR_MODE,
-    ATTR_EFFECT,
-    ATTR_RGB_COLOR,
     ColorMode,
+    LightEntityStateAttribute,
+    LightServiceArgument,
 )
-from homeassistant.components.media_player import (
-    ATTR_MEDIA_VOLUME_LEVEL,
-    ATTR_SOUND_MODE,
-)
+from homeassistant.components.media_player import MediaPlayerEntityStateAttribute
 from homeassistant.components.scene import Scene
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity import EntityCategory, EntityDescription
+from homeassistant.helpers.entity import EntityDescription
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import HatchEntity
@@ -109,9 +105,11 @@ class HatchSceneEntity(HatchEntity, Scene):
         """
         attrs = {"index": self.preset.index}
         if self.preset.audio.name is not None:
-            attrs[ATTR_SOUND_MODE] = self.preset.audio.name
+            attrs[MediaPlayerEntityStateAttribute.SOUND_MODE] = self.preset.audio.name
         if self.preset.audio.volume is not None:
-            attrs[ATTR_MEDIA_VOLUME_LEVEL] = self.preset.audio.volume
+            attrs[MediaPlayerEntityStateAttribute.MEDIA_VOLUME_LEVEL] = (
+                self.preset.audio.volume
+            )
         if all(
             [
                 self.preset.color.red is not None,
@@ -119,15 +117,17 @@ class HatchSceneEntity(HatchEntity, Scene):
                 self.preset.color.blue is not None,
             ]
         ):
-            attrs[ATTR_RGB_COLOR] = (
+            attrs[LightEntityStateAttribute.RGB_COLOR] = (
                 self.preset.color.red,
                 self.preset.color.green,
                 self.preset.color.blue,
             )
         if self.preset.color.intensity is not None:
-            attrs[ATTR_BRIGHTNESS_PCT] = int(self.preset.color.intensity * 100 / 255)
+            attrs[LightServiceArgument.BRIGHTNESS_PCT] = int(
+                self.preset.color.intensity * 100 / 255
+            )
         if self.preset.color.white:
-            attrs[ATTR_COLOR_MODE] = ColorMode.WHITE
+            attrs[LightEntityStateAttribute.COLOR_MODE] = ColorMode.WHITE
         if self.preset.color.rainbow:
-            attrs[ATTR_EFFECT] = EFFECT_RAINBOW
+            attrs[LightEntityStateAttribute.EFFECT] = EFFECT_RAINBOW
         return attrs

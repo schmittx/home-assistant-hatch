@@ -19,7 +19,6 @@ class HatchConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
     """HatchConfigFlowHandler."""
 
     VERSION = 1
-    CONNECTION_CLASS = config_entries.CONN_CLASS_CLOUD_PUSH
 
     def __init__(self) -> None:
         """Initialize."""

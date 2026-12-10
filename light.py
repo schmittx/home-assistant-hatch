@@ -5,14 +5,11 @@ import logging
 from typing import Any
 
 from homeassistant.components.light import (
-    ATTR_BRIGHTNESS,
-    ATTR_EFFECT,
-    ATTR_HS_COLOR,
-    ATTR_WHITE,
     ColorMode,
     LightEntity,
     LightEntityDescription,
     LightEntityFeature,
+    LightServiceArgument,
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -129,12 +126,12 @@ class HatchLightEntity(HatchEntity, LightEntity):
         """Turn the entity on."""
         r, g, b, i, white, rainbow = None, None, None, None, None, None
 
-        if ATTR_BRIGHTNESS in kwargs:
-            i = kwargs[ATTR_BRIGHTNESS]
+        if LightServiceArgument.BRIGHTNESS in kwargs:
+            i = kwargs[LightServiceArgument.BRIGHTNESS]
             _LOGGER.debug("Found ATTR_BRIGHTNESS in kwargs, got i: %s", i)
 
-        if ATTR_HS_COLOR in kwargs:
-            h, s = kwargs[ATTR_HS_COLOR]
+        if LightServiceArgument.HS_COLOR in kwargs:
+            h, s = kwargs[LightServiceArgument.HS_COLOR]
             r, g, b = color_util.color_hs_to_RGB(h, s)
             rainbow = False
             white = False
@@ -147,14 +144,14 @@ class HatchLightEntity(HatchEntity, LightEntity):
                 s,
             )
 
-        if ATTR_WHITE in kwargs:
-            i = kwargs[ATTR_WHITE]
+        if LightServiceArgument.WHITE in kwargs:
+            i = kwargs[LightServiceArgument.WHITE]
             rainbow = False
             white = True
             _LOGGER.debug("Found ATTR_WHITE in kwargs, got i: %s", i)
 
-        if ATTR_EFFECT in kwargs:
-            effect = kwargs[ATTR_EFFECT]
+        if LightServiceArgument.EFFECT in kwargs:
+            effect = kwargs[LightServiceArgument.EFFECT]
             if effect == EFFECT_RAINBOW:
                 r, g, b = 0, 0, 0
                 rainbow = True
