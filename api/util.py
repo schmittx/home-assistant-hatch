@@ -1,14 +1,12 @@
 """Hatch API."""
 
-from __future__ import annotations
-
 import json
 import logging
 from pathlib import Path
 from typing import Any
 
 import aiofiles
-from aiohttp import ClientError
+from aiohttp import ClientError, ContentTypeError
 
 from .const import (
     DEFAULT_SAVE_ENABLED,
@@ -67,7 +65,7 @@ def request_with_logging(func):
             _LOGGER.debug(
                 "Response JSON: %s", clean_dictionary_for_logging(response_json)
             )
-        except Exception:
+        except ContentTypeError, ValueError:
             response_text = await response.text()
             _LOGGER.debug("response raw: %s", response_text)
         return response

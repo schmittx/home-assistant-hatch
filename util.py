@@ -1,7 +1,5 @@
 """Hatch integration."""
 
-from __future__ import annotations
-
 from homeassistant.util.color import COLORS, RGBColor
 
 

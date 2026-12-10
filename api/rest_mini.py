@@ -1,7 +1,5 @@
 """Hatch API."""
 
-from __future__ import annotations
-
 import logging
 
 from .const import REST_MINI_TRACKS

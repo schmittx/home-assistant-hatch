@@ -1,7 +1,5 @@
 """Hatch API."""
 
-from __future__ import annotations
-
 import logging
 from typing import Any
 
@@ -16,7 +14,7 @@ from .const import (
     TIMEZONE_MAP,
 )
 from .device import Color, Device
-from .util import api_to_color, api_to_pct, color_to_api, pct_to_api, save_response
+from .util import api_to_pct, color_to_api, pct_to_api, save_response
 
 _LOGGER = logging.getLogger(__name__)
 

@@ -1,7 +1,5 @@
 """Support for Hatch scene entities."""
 
-from __future__ import annotations
-
 from collections.abc import Mapping
 from dataclasses import dataclass
 import logging
@@ -133,4 +131,3 @@ class HatchSceneEntity(HatchEntity, Scene):
         if self.preset.color.rainbow:
             attrs[ATTR_EFFECT] = EFFECT_RAINBOW
         return attrs
-

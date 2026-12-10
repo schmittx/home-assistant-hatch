@@ -1,7 +1,5 @@
 """Support for Hatch light entities."""
 
-from __future__ import annotations
-
 from dataclasses import dataclass
 import logging
 from typing import Any
@@ -82,11 +80,13 @@ class HatchLightEntity(HatchEntity, LightEntity):
     @property
     def hs_color(self) -> tuple[float, float] | None:
         """Return the hue and saturation color value [float, float]."""
-        if all([
-            isinstance(self.device.color.red, float),
-            isinstance(self.device.color.green, float),
-            isinstance(self.device.color.blue, float),
-        ]):
+        if all(
+            [
+                isinstance(self.device.color.red, float),
+                isinstance(self.device.color.green, float),
+                isinstance(self.device.color.blue, float),
+            ]
+        ):
             return color_util.color_RGB_to_hs(
                 self.device.color.red,
                 self.device.color.green,

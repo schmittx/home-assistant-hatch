@@ -1,9 +1,10 @@
 """The Hatch integration."""
 
-from __future__ import annotations
-
-import datetime
+import datetime as dt
 import logging
+
+from awscrt.exceptions import AwsCrtError
+from awscrt.mqtt import Connection
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, Platform
@@ -13,8 +14,8 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity, EntityDescription
 from homeassistant.helpers.event import async_track_point_in_utc_time
 
+from .api import get_devices
 from .api.const import DEFAULT_SAVE_ENABLED
-from .api.device import Device as HatchDevice
 from .api.rest_mini import RestMini as HatchRestMini
 from .api.rest_plus import RestPlus as HatchRestPlus
 from .const import (
@@ -46,10 +47,6 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry):
     password = config_entry.data[CONF_PASSWORD]
 
     async def setup_connection(arg):
-        from awscrt.mqtt import Connection
-
-        from .api import get_devices
-
         _LOGGER.debug("[%s] Updating credentials: %s", config_entry.title, arg)
         client_session = async_get_clientsession(hass)
 
@@ -63,7 +60,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry):
             mqtt_connection: Connection = data[MQTT_CONNECTION]
             try:
                 mqtt_connection.disconnect().result()
-            except Exception as error:
+            except AwsCrtError as error:
                 _LOGGER.debug(
                     "[%s] mqtt_connection disconnect failed during reconnect: %s",
                     config_entry.title,
@@ -81,7 +78,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry):
         _LOGGER.debug(
             "[%s] Credentials expire at: %s",
             config_entry.title,
-            datetime.datetime.fromtimestamp(expiration_time),
+            dt.datetime.fromtimestamp(expiration_time),
         )
         data[MQTT_CONNECTION] = mqtt_connection
 
@@ -119,7 +116,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry):
         data[EXPIRATION_LISTENER] = async_track_point_in_utc_time(
             hass,
             setup_connection,
-            datetime.datetime.fromtimestamp(expiration_time - 60),
+            dt.datetime.fromtimestamp(expiration_time - 60),
         )
 
     await setup_connection("Initial setup")
@@ -140,8 +137,6 @@ async def async_update_options(hass: HomeAssistant, config_entry: ConfigEntry):
 async def async_unload_entry(hass: HomeAssistant, config_entry: ConfigEntry):
     """Async unload entry."""
     _LOGGER.debug("[%s] Unload entry", config_entry.title)
-    from awscrt.mqtt import Connection
-
     unload_ok = await hass.config_entries.async_unload_platforms(
         config_entry, PLATFORMS
     )
@@ -151,7 +146,7 @@ async def async_unload_entry(hass: HomeAssistant, config_entry: ConfigEntry):
         ]
         try:
             mqtt_connection.disconnect().result()
-        except Exception as error:
+        except AwsCrtError as error:
             _LOGGER.debug(
                 "[%s] mqtt_connection disconnect failed during unload: %s",
                 config_entry.title,

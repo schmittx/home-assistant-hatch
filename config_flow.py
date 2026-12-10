@@ -9,6 +9,7 @@ from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
 from homeassistant.exceptions import ConfigEntryAuthFailed
 import homeassistant.helpers.config_validation as cv
 
+from .api import Hatch
 from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -34,8 +35,6 @@ class HatchConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             self.user_input[CONF_PASSWORD] = user_input[CONF_PASSWORD]
 
             try:
-                from .api import Hatch
-
                 self.api = Hatch()
                 token = await self.api.login(
                     email=user_input[CONF_EMAIL], password=user_input[CONF_PASSWORD]

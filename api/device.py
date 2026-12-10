@@ -1,7 +1,5 @@
 """Hatch API."""
 
-from __future__ import annotations
-
 import logging
 from typing import Any
 
@@ -16,7 +14,7 @@ from awsiot.iotshadow import (
 )
 
 from .const import DEFAULT_SAVE_ENABLED, PRODUCT_MODEL_MAP
-from .util import api_to_color, api_to_pct, color_to_api, pct_to_api, save_response
+from .util import api_to_color
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -108,7 +106,6 @@ class Device:
         get_accepted_subscribed_future.result()
         self.refresh()
 
-
     def register_callback(self, callback) -> None:
         """Register callback."""
         self._callbacks.add(callback)
@@ -189,14 +186,17 @@ class Device:
 
     @property
     def is_device_on(self) -> bool:
+        """Is device on."""
         raise NotImplementedError
 
     @property
     def is_light_on(self) -> bool:
+        """Is light on."""
         raise NotImplementedError
 
     @property
     def color(self) -> Color:
+        """Color."""
         raise NotImplementedError
 
     def turn_on_light(self, red, green, blue, intensity, white, rainbow) -> None:

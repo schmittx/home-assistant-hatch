@@ -1,7 +1,5 @@
 """Support for Hatch binary sensor entities."""
 
-from __future__ import annotations
-
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
@@ -78,13 +76,13 @@ class HatchBinarySensorEntity(BinarySensorEntity, HatchEntity):
         """
         attrs = {}
         if self.entity_description.key == "is_light_on":
-            for attr in [
+            for attr in (
                 "current_color_r",
                 "current_color_g",
                 "current_color_b",
                 "current_color_i",
                 "current_color_rainbow",
                 "current_color_w",
-            ]:
+            ):
                 attrs[attr] = getattr(self.device, attr)
         return attrs
