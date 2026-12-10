@@ -1,4 +1,5 @@
 """Support for Hatch scene entities."""
+
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -26,19 +27,21 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from . import HatchEntity
 from .api.device import Device as HatchDevice
 from .api.rest_plus import Preset as HatchPreset
-from .const import DOMAIN, DEVICES, EFFECT_RAINBOW, ENTITIES
+from .const import DEVICES, DOMAIN, EFFECT_RAINBOW, ENTITIES
 
-@dataclass
+
+@dataclass(frozen=True)
 class HatchSceneEntityDescription(EntityDescription):
     """Class to describe a Hatch scene entity."""
+
 
 _LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup_entry(
-        hass: HomeAssistant,
-        config_entry: ConfigEntry,
-        async_add_entities: AddEntitiesCallback,
+    hass: HomeAssistant,
+    config_entry: ConfigEntry,
+    async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up a Hatch scene entity based on a config entry."""
     entry = hass.data[DOMAIN][config_entry.entry_id]
@@ -50,7 +53,9 @@ async def async_setup_entry(
             for preset in device.presets:
                 if preset.is_favorite:
                     _LOGGER.debug(
-                        f"[{device.info.name}] Found preset scene entity: {preset.index}",
+                        "[%s] Found preset scene entity: %s",
+                        device.info.name,
+                        preset.index,
                     )
                     entities.append(
                         HatchSceneEntity(
@@ -76,8 +81,8 @@ class HatchSceneEntity(HatchEntity, Scene):
     def __init__(
         self,
         device: HatchDevice,
-        entity_description: HatchSceneEntityDescription=None,
-        preset: HatchPreset=None,
+        entity_description: HatchSceneEntityDescription = None,
+        preset: HatchPreset = None,
     ) -> None:
         """Initialize device."""
         super().__init__(device, entity_description)
@@ -104,9 +109,7 @@ class HatchSceneEntity(HatchEntity, Scene):
         Implemented by platform classes. Convention for attribute names
         is lowercase snake_case.
         """
-        attrs = {
-            "index": self.preset.index
-        }
+        attrs = {"index": self.preset.index}
         if self.preset.audio.name is not None:
             attrs[ATTR_SOUND_MODE] = self.preset.audio.name
         if self.preset.audio.volume is not None:
@@ -130,3 +133,4 @@ class HatchSceneEntity(HatchEntity, Scene):
         if self.preset.color.rainbow:
             attrs[ATTR_EFFECT] = EFFECT_RAINBOW
         return attrs
+

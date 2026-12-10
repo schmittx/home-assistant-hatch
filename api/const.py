@@ -1,3 +1,5 @@
+"""Hatch API."""
+
 SENSITIVE_FIELD_NAMES = [
     "username",
     "password",
@@ -33,7 +35,7 @@ REST_PLUS_TRACKS = {
 }
 
 DEFAULT_SAVE_ENABLED = False
-DEFAULT_SAVE_LOCATION = f"/config/custom_components/hatch/api/responses"
+DEFAULT_SAVE_LOCATION = "/config/custom_components/hatch/api/responses"
 
 CLOCK_FORMAT_OFF_12H = 0
 CLOCK_FORMAT_OFF_24H = 2048
@@ -63,3 +65,11 @@ PRODUCT_MODEL_MAP = {
 USER_AGENT = "hatch_rest_api"
 
 API_URL: str = "https://data.hatchbaby.com/"
+
+TIMEZONE_MAP = {
+    "America/Chicago": "chicago",
+    "America/Denver": "denver",
+    "America/Halifax": "halifax",
+    "America/Los_Angeles": "los_angeles",
+    "America/New_York": "new_york",
+}

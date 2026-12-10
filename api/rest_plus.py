@@ -1,77 +1,67 @@
+"""Hatch API."""
+
 from __future__ import annotations
 
 import logging
+from typing import Any
 
 from .const import (
     CLOCK_FORMAT_24H,
-    CLOCK_FORMAT_ON,
     CLOCK_FORMAT_OFF_12H,
     CLOCK_FORMAT_OFF_24H,
+    CLOCK_FORMAT_ON,
     CLOCK_FORMAT_ON_12H,
     CLOCK_FORMAT_ON_24H,
-    NO_ACTIVE_PROGRAM,
     REST_PLUS_TRACKS,
+    TIMEZONE_MAP,
 )
-from .device import Device
-from .util import (
-    api_to_color,
-    api_to_pct,
-    color_to_api,
-    pct_to_api,
-    save_response,
-)
+from .device import Color, Device
+from .util import api_to_color, api_to_pct, color_to_api, pct_to_api, save_response
 
 _LOGGER = logging.getLogger(__name__)
 
 
 class Audio:
+    """Audio."""
 
-    def __init__(self, state: dict):
+    def __init__(self, state: dict) -> None:
+        """Initialize."""
         self.track = state.get("t")
-        self._volume = state.get("v")
-        self.volume = api_to_pct(self._volume)
+        self.api_volume = state.get("v")
+        self.volume = api_to_pct(self.api_volume)
         self.name = str(REST_PLUS_TRACKS[self.track]) if self.track else None
         self.image = f"rest_plus/{self.track}" if self.name else None
         self.list = list(REST_PLUS_TRACKS.values())[1:]
 
 
 class Clock:
+    """Clock."""
 
-    def __init__(self, state: dict):
+    def __init__(self, state: dict[str, Any]) -> None:
+        """Initialize."""
         self._brightness = state.get("b")
         self.brightness = api_to_pct(self._brightness)
         self.format = state.get("f")
 
 
-class Color:
-
-    def __init__(self, state: dict):
-        self._red = state.get("r")
-        self._green = state.get("g")
-        self._blue = state.get("b")
-        self._intensity = state.get("i")
-        self.red = api_to_color(self._red)
-        self.green = api_to_color(self._green)
-        self.blue = api_to_color(self._blue)
-        self.intensity = api_to_color(self._intensity)
-        self.white = bool(state.get("W"))
-        self.rainbow = bool(state.get("R"))
-
-
 class Preset:
+    """Preset."""
 
-    def __init__(self, index: str, state: dict):
+    def __init__(self, index: str, state: dict[str, Any]) -> None:
+        """Initialize."""
         self.index = int(index)
-        self.audio = Audio(state.get("a"))
-        self.color = Color(state.get("c"))
+        self.audio = Audio(state.get("a", {}))
+        self.color = Color(state.get("c", {}))
         self.favorite = state.get("f")
         self.is_favorite = bool(self.favorite in [128, 192])
         self.is_enabled = bool(self.favorite == 192)
 
 
 class Program:
+    """Program."""
 
-    def __init__(self, index: str, state: dict):
+    def __init__(self, index: str, state: dict) -> None:
+        """Initialize."""
         self.index = int(index)
         self.audio = Audio(state.get("a", {}))
         self.color = Color(state.get("c", {}))
@@ -82,24 +72,29 @@ class Program:
 
 
 class State:
+    """State."""
 
-    def __init__(self, state: dict):
+    def __init__(self, state: dict) -> None:
+        """Initialize."""
         self.audio = Audio(state.get("a", {}))
         self.clock = Clock(state.get("clock", {}))
         self.color = Color(state.get("c", {}))
 
 
 class RestPlus(Device):
+    """RestPlus."""
 
     def _update_local_state(self, state) -> None:
-        _LOGGER.debug(f"[{self.info.name}] Updating API state: {state}")
+        _LOGGER.debug("[%s] Updating API state: %s", self.info.name, state)
         self.previous_state = State(state=self.state)
         self.state = self._merge_state(current=self.state, update=state)
-        save_response(self.state, self.info.name, self.save_response_enabled)
+        if self.info and self.info.name:
+            save_response(self.state, self.info.name, self.save_response_enabled)
         self.publish_updates()
 
     @property
     def is_device_on(self) -> bool:
+        """Is device on."""
         return bool(self.state.get("isPowered"))
 
     @is_device_on.setter
@@ -112,9 +107,12 @@ class RestPlus(Device):
 
     @property
     def clock(self) -> Clock:
+        """Clock."""
         return Clock(self.state.get("clock", {}))
 
-    def _set_clock(self, brightness: int = None, format: int = None) -> None:
+    def _set_clock(
+        self, brightness: int | None = None, format: int | None = None
+    ) -> None:
         data = {}
         if brightness is not None:
             data["b"] = pct_to_api(brightness)
@@ -131,28 +129,35 @@ class RestPlus(Device):
                 "clock": data,
             }
         )
-        _LOGGER.debug(f"[{self.info.name}] Set clock state: {data}")
+        _LOGGER.debug("[%s] Set clock state: %s", self.info.name, data)
 
-    def _get_clock_format(self, clock_enabled: bool = None, clock_24hr_time: bool = None) -> int:
-        format = self.clock.format
+    def _get_clock_format(
+        self, clock_enabled: bool | None = None, clock_24hr_time: bool | None = None
+    ) -> int:
+        clock_format = self.clock.format
         if clock_enabled is None:
             clock_enabled = self.clock_enabled
         if clock_24hr_time is None:
             clock_24hr_time = self.clock_24hr_time
         if clock_enabled:
             if clock_24hr_time:
-                format = CLOCK_FORMAT_ON_24H
-            format = CLOCK_FORMAT_ON_12H
+                clock_format = CLOCK_FORMAT_ON_24H
+            clock_format = CLOCK_FORMAT_ON_12H
         else:
             if clock_24hr_time:
-                format = CLOCK_FORMAT_OFF_24H
-            format = CLOCK_FORMAT_OFF_12H
-        if format == self.clock.format:
-            _LOGGER.debug(f"[{self.info.name}] Clock format was not changed from current state: {format}")
-        return format
+                clock_format = CLOCK_FORMAT_OFF_24H
+            clock_format = CLOCK_FORMAT_OFF_12H
+        if clock_format == self.clock.format:
+            _LOGGER.debug(
+                "[%s] Clock format was not changed from current state: %s",
+                self.info.name,
+                clock_format,
+            )
+        return clock_format
 
     @property
-    def clock_brightness(self) -> int:
+    def clock_brightness(self) -> int | None:
+        """Clock brightness."""
         return self.clock.brightness
 
     @clock_brightness.setter
@@ -161,6 +166,7 @@ class RestPlus(Device):
 
     @property
     def clock_enabled(self) -> bool:
+        """Clock enabled."""
         return bool(self.clock.format in CLOCK_FORMAT_ON)
 
     @clock_enabled.setter
@@ -169,6 +175,7 @@ class RestPlus(Device):
 
     @property
     def clock_24hr_time(self) -> bool:
+        """Clock 24hr time."""
         return bool(self.clock.format in CLOCK_FORMAT_24H)
 
     @clock_24hr_time.setter
@@ -177,14 +184,17 @@ class RestPlus(Device):
 
     @property
     def sound_machine(self) -> bool:
+        """Sound machine."""
         return True
 
     @property
     def audio(self) -> Audio:
+        """Audio."""
         return Audio(self.state.get("a", {}))
 
     @property
     def is_audio_on(self) -> bool:
+        """Is audio on."""
         return all(
             [
                 self.is_device_on,
@@ -193,10 +203,13 @@ class RestPlus(Device):
             ]
         )
 
-    def set_audio(self, track: str = None, volume: int = None) -> None:
+    def set_audio(self, track: str | None = None, volume: int | None = None) -> None:
+        """Set audio."""
         data = {}
         if track is not None:
-            data["t"] = list(REST_PLUS_TRACKS.keys())[list(REST_PLUS_TRACKS.values()).index(track)]
+            data["t"] = list(REST_PLUS_TRACKS.keys())[
+                list(REST_PLUS_TRACKS.values()).index(track)
+            ]
         if volume is not None:
             data["v"] = pct_to_api(volume)
         if not data:
@@ -212,34 +225,42 @@ class RestPlus(Device):
                 "a": data,
             }
         )
-        _LOGGER.debug(f"[{self.info.name}] Set audio state: {data}")
+        _LOGGER.debug("[%s] Set audio state: %s", self.info.name, data)
 
     def set_audio_volume(self, volume: int) -> None:
+        """Set audio volume."""
         self.set_audio(volume=volume)
 
     def set_audio_track(self, track: str) -> None:
+        """Set audio track."""
         self.set_audio(track=track)
 
     def turn_on_audio(self) -> None:
+        """Turn on audio."""
         self.set_audio()
 
     def turn_off_audio(self) -> None:
+        """Turn off audio."""
         self.set_audio_track("None")
 
     @property
     def battery_level(self) -> str | None:
+        """Battery level."""
         return self.state.get("deviceInfo", {}).get("b")
 
     @property
     def nightlight(self) -> bool:
+        """Nightlight."""
         return True
 
     @property
     def color(self) -> Color:
+        """Color."""
         return Color(self.state.get("c", {}))
 
     @property
     def is_light_on(self) -> bool:
+        """Is light on."""
         return all(
             [
                 bool(self.color.intensity),
@@ -255,7 +276,16 @@ class RestPlus(Device):
             ]
         )
 
-    def set_color(self, red: int=None, green: int=None, blue: int=None, intensity: int=None, white: bool=None, rainbow: bool=None):
+    def set_color(
+        self,
+        red: int | None = None,
+        green: int | None = None,
+        blue: int | None = None,
+        intensity: int | None = None,
+        white: bool | None = None,
+        rainbow: bool | None = None,
+    ):
+        """Set color."""
         data = {}
         if red is not None:
             data["r"] = color_to_api(red)
@@ -286,7 +316,8 @@ class RestPlus(Device):
             }
         )
 
-    def turn_on_light(self, red, green, blue, intensity, white, rainbow):
+    def turn_on_light(self, red, green, blue, intensity, white, rainbow) -> None:
+        """Turn on light."""
         self.set_color(
             red=red,
             green=green,
@@ -296,7 +327,8 @@ class RestPlus(Device):
             rainbow=rainbow,
         )
 
-    def turn_off_light(self):
+    def turn_off_light(self) -> None:
+        """Turn off light."""
         self.set_color(
             red=0,
             green=0,
@@ -307,73 +339,120 @@ class RestPlus(Device):
 
     @property
     def presets(self) -> list[Preset]:
-        return [Preset(index, state) for index, state in self.state.get("presets", {}).items()]
+        """Presets."""
+        return [
+            Preset(index, state)
+            for index, state in self.state.get("presets", {}).items()
+        ]
 
     @property
-    def active_preset_index(self) -> int:
+    def active_preset_index(self) -> int | None:
+        """Active preset index."""
         return self.state.get("activePresetIndex")
-    
+
     def is_preset_active(self, index: int) -> bool:
+        """Is preset active."""
         return bool(self.active_preset_index == index)
 
     def enable_preset(self, preset: Preset, enabled: bool) -> None:
-        format = 192 if enabled else 128
+        """Enable preset."""
+        preset_format = 192 if enabled else 128
         self._update(
             {
                 "presets": {
                     str(preset.index): {
-                        "f": format,
+                        "f": preset_format,
                     }
                 }
             }
         )
 
     def set_preset(self, preset: Preset) -> None:
+        """Set preset."""
         self._update(
             {
                 "isPowered": True,
                 "activePresetIndex": preset.index,
                 "a": {
                     "t": preset.audio.track,
-                    "v": preset.audio._volume,
+                    "v": preset.audio.api_volume,
                 },
                 "c": {
-                    "r": preset.color._red,
-                    "g": preset.color._green,
-                    "b": preset.color._blue,
-                    "i": preset.color._intensity,
+                    "r": preset.color.api_red,
+                    "g": preset.color.api_green,
+                    "b": preset.color.api_blue,
+                    "i": preset.color.api_intensity,
                     "W": preset.color.white,
                     "R": preset.color.rainbow,
-                }
+                },
             }
         )
 
     @property
     def programs(self) -> list[Program]:
-        return [Program(index, state) for index, state in self.state.get("programs", {}).items()]
+        """Programs."""
+        return [
+            Program(index, state)
+            for index, state in self.state.get("programs", {}).items()
+        ]
 
     @property
-    def active_program_index(self) -> int:
+    def active_program_index(self) -> int | None:
+        """Active program index."""
         return self.state.get("activeProgramIndex")
 
     def is_program_active(self, index: int) -> bool:
+        """Is program active."""
         return bool(self.active_program_index == index)
 
     @property
     def active_program_name(self) -> str:
+        """Active program name."""
         for program in self.programs:
-            if self.is_program_active(program.index):
+            if self.is_program_active(program.index) and program.name:
                 return program.name
         return "none"
 
     def enable_program(self, program: Program, enabled: bool) -> None:
-        format = 192 if enabled else 128
+        """Enable program."""
+        program_format = 192 if enabled else 128
         self._update(
             {
                 "programs": {
                     str(program.index): {
-                        "f": format,
+                        "f": program_format,
                     }
                 }
             }
         )
+
+    @property
+    def signal_strength(self) -> int | None:
+        """Signal strength."""
+        return self.state.get("rssi")
+
+    @property
+    def timezone(self) -> str:
+        """Timezone."""
+        if timezone := self.state.get("timezone"):
+            return TIMEZONE_MAP.get(timezone, "unknown")
+        return "unknown"
+
+    @property
+    def timezone_options(self) -> list[str]:
+        """Timezone options."""
+        return list(TIMEZONE_MAP.values())
+
+    @timezone.setter
+    def timezone(self, timezone: str) -> None:
+        """Set timezone."""
+        if timezone not in list(TIMEZONE_MAP.values()):
+            return
+        self._update(
+            {
+                "timezone": list(TIMEZONE_MAP.keys())[
+                    self.timezone_options.index(timezone)
+                ],
+            }
+        )
+        _LOGGER.debug("[%s] Set timezone: %s", self.info.name, timezone)

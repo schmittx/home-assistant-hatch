@@ -1,4 +1,4 @@
-from enum import Enum
+"""Constants used by the Hatch integration."""
 
 # Configuration Constants
 DOMAIN = "hatch"

@@ -29,6 +29,17 @@
                 }
             }
         },
+        "select": {
+            "all": {
+                "state": {
+                    "chicago": "Chicago",
+                    "denver": "Denver",
+                    "halifax": "Halifax",
+                    "los_angeles": "Los Angeles",
+                    "new_york": "New York"
+                }
+            }
+        },
         "sensor": {
             "all": {
                 "state": {

@@ -1,4 +1,5 @@
 """Support for Hatch binary sensor entities."""
+
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -16,11 +17,13 @@ from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import HatchEntity
-from .const import DOMAIN, DEVICES, ENTITIES
+from .const import DEVICES, DOMAIN, ENTITIES
 
-@dataclass
+
+@dataclass(frozen=True)
 class HatchBinarySensorEntityDescription(BinarySensorEntityDescription):
     """Class to describe a Hatch binary sensor entity."""
+
 
 BINARY_SENSOR_DESCRIPTIONS: list[HatchBinarySensorEntityDescription] = [
     HatchBinarySensorEntityDescription(
@@ -33,9 +36,9 @@ BINARY_SENSOR_DESCRIPTIONS: list[HatchBinarySensorEntityDescription] = [
 
 
 async def async_setup_entry(
-        hass: HomeAssistant,
-        config_entry: ConfigEntry,
-        async_add_entities: AddEntitiesCallback,
+    hass: HomeAssistant,
+    config_entry: ConfigEntry,
+    async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up a Hatch binary sensor entity based on a config entry."""
     entry = hass.data[DOMAIN][config_entry.entry_id]
@@ -43,14 +46,14 @@ async def async_setup_entry(
     entities: list[HatchBinarySensorEntity] = []
 
     for device in devices:
-        for description in BINARY_SENSOR_DESCRIPTIONS:
-            if hasattr(device, description.key):
-                entities.append(
-                    HatchBinarySensorEntity(
-                        device=device,
-                        entity_description=description,
-                    )
-                )
+        entities.extend(
+            HatchBinarySensorEntity(
+                device=device,
+                entity_description=description,
+            )
+            for description in BINARY_SENSOR_DESCRIPTIONS
+            if hasattr(device, description.key)
+        )
     entry[ENTITIES].extend(entities)
 
     async_add_entities(entities)
@@ -74,7 +77,7 @@ class HatchBinarySensorEntity(BinarySensorEntity, HatchEntity):
         is lowercase snake_case.
         """
         attrs = {}
-        if self.variable == "is_light_on":
+        if self.entity_description.key == "is_light_on":
             for attr in [
                 "current_color_r",
                 "current_color_g",

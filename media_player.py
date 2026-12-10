@@ -1,7 +1,9 @@
 """Support for Hatch media player entities."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
+
 import aiofiles
 
 from homeassistant.components.media_player import (
@@ -17,11 +19,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import HatchEntity
-from .const import DOMAIN, DEVICES, ENTITIES, MEDIA_IMAGE_DIRECTORY
+from .const import DEVICES, DOMAIN, ENTITIES, MEDIA_IMAGE_DIRECTORY
 
-@dataclass
+
+@dataclass(frozen=True)
 class HatchMediaPlayerEntityDescription(MediaPlayerEntityDescription):
     """Class to describe a Hatch media player entity."""
+
 
 MEDIA_PLAYER_DESCRIPTIONS: list[HatchMediaPlayerEntityDescription] = [
     HatchMediaPlayerEntityDescription(
@@ -33,9 +37,9 @@ MEDIA_PLAYER_DESCRIPTIONS: list[HatchMediaPlayerEntityDescription] = [
 
 
 async def async_setup_entry(
-        hass: HomeAssistant,
-        config_entry: ConfigEntry,
-        async_add_entities: AddEntitiesCallback,
+    hass: HomeAssistant,
+    config_entry: ConfigEntry,
+    async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up a Hatch media player entity based on a config entry."""
     entry = hass.data[DOMAIN][config_entry.entry_id]
@@ -43,14 +47,14 @@ async def async_setup_entry(
     entities: list[HatchMediaPlayerEntity] = []
 
     for device in devices:
-        for description in MEDIA_PLAYER_DESCRIPTIONS:
-            if hasattr(device, description.key):
-                entities.append(
-                    HatchMediaPlayerEntity(
-                        device=device,
-                        entity_description=description,
-                    )
-                )
+        entities.extend(
+            HatchMediaPlayerEntity(
+                device=device,
+                entity_description=description,
+            )
+            for description in MEDIA_PLAYER_DESCRIPTIONS
+            if hasattr(device, description.key)
+        )
     entry[ENTITIES].extend(entities)
 
     async_add_entities(entities)
@@ -102,11 +106,11 @@ class HatchMediaPlayerEntity(HatchEntity, MediaPlayerEntity):
     def supported_features(self) -> int:
         """Flag media player features that are supported."""
         return (
-            MediaPlayerEntityFeature.SELECT_SOUND_MODE |
-            MediaPlayerEntityFeature.TURN_OFF |
-            MediaPlayerEntityFeature.TURN_ON |
-            MediaPlayerEntityFeature.VOLUME_SET |
-            MediaPlayerEntityFeature.VOLUME_STEP
+            MediaPlayerEntityFeature.SELECT_SOUND_MODE
+            | MediaPlayerEntityFeature.TURN_OFF
+            | MediaPlayerEntityFeature.TURN_ON
+            | MediaPlayerEntityFeature.VOLUME_SET
+            | MediaPlayerEntityFeature.VOLUME_STEP
         )
 
     def turn_on(self):
@@ -135,7 +139,7 @@ class HatchMediaPlayerEntity(HatchEntity, MediaPlayerEntity):
     async def async_get_media_image(self):
         """Fetch media image of current playing image."""
         if self.media_image_hash:
-            path =f"{MEDIA_IMAGE_DIRECTORY}/{self.media_image_hash}.png"
+            path = f"{MEDIA_IMAGE_DIRECTORY}/{self.media_image_hash}.png"
             async with aiofiles.open(path, "rb") as file:
                 artwork = await file.read()
             return artwork, "image/png"
