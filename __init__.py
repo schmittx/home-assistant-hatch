@@ -78,7 +78,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry):
         _LOGGER.debug(
             "[%s] Credentials expire at: %s",
             config_entry.title,
-            dt.datetime.fromtimestamp(expiration_time),
+            dt.datetime.fromtimestamp(expiration_time, tz=dt.UTC),
         )
         data[MQTT_CONNECTION] = mqtt_connection
 
@@ -116,7 +116,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry):
         data[EXPIRATION_LISTENER] = async_track_point_in_utc_time(
             hass,
             setup_connection,
-            dt.datetime.fromtimestamp(expiration_time - 60),
+            dt.datetime.fromtimestamp(expiration_time - 60, tz=dt.UTC),
         )
 
     await setup_connection("Initial setup")

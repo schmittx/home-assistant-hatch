@@ -73,6 +73,8 @@ class HatchMediaPlayerEntity(HatchEntity, MediaPlayerEntity):
     @property
     def volume_level(self) -> float | None:
         """Volume level of the media player (0..1)."""
+        if self.device.audio.volume is None:
+            return None
         return self.device.audio.volume / 100
 
     @property

@@ -45,15 +45,14 @@ class HatchConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
 
             except ConfigEntryAuthFailed:
                 errors["base"] = "auth"
-
+            else:
+                return self.async_create_entry(
+                    title=f"{response['member']['firstName']} {response['member']['lastName']}",
+                    data=self.user_input,
+                )
             finally:
                 if self.api is not None:
                     await self.api.cleanup_client_session()
-
-            return self.async_create_entry(
-                title=f"{response['member']['firstName']} {response['member']['lastName']}",
-                data=self.user_input,
-            )
 
         return self.async_show_form(
             step_id="user",

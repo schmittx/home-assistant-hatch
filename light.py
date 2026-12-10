@@ -78,11 +78,12 @@ class HatchLightEntity(HatchEntity, LightEntity):
     def hs_color(self) -> tuple[float, float] | None:
         """Return the hue and saturation color value [float, float]."""
         if all(
-            [
-                isinstance(self.device.color.red, float),
-                isinstance(self.device.color.green, float),
-                isinstance(self.device.color.blue, float),
-            ]
+            value is not None
+            for value in (
+                self.device.color.red,
+                self.device.color.green,
+                self.device.color.blue,
+            )
         ):
             return color_util.color_RGB_to_hs(
                 self.device.color.red,
