@@ -5,12 +5,12 @@
   "codeowners": ["@schmittx"],
   "config_flow": true,
   "dependencies": [],
-  "documentation": "https://github.com/schmittx/hatch",
+  "documentation": "https://github.com/schmittx/home-assistant-hatch",
   "iot_class": "cloud_push",
-  "issue_tracker": "https://github.com/schmittx/hatch/issues",
+  "issue_tracker": "https://github.com/schmittx/home-assistant-hatch/issues",
   "quality_scale": "gold",
   "requirements": [
     "awsiotsdk>=1.22.0"
 ],
-  "version": "1.3.0"
+  "version": "1.3.1"
 }
